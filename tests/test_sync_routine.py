@@ -418,6 +418,19 @@ class InterruptionToggleTest(unittest.TestCase):
             self.assertFalse(r.is_good_state())
         aqt_mod.dialogs._dialogs = {}
 
+    def test_global_override_lets_dialog_sync(self):
+        # Dialog open, but global override (5 min) elapsed -> sync proceeds
+        r = make_routine(config_extra={"global avoid override timeout": 5})
+        r.AVOID_OVERRIDE_TIMEOUT = 5 * 60 * 1000
+        r.AVOID_DIALOGS_TIMEOUT = 0
+        r._last_activity_time = time.monotonic() - 6 * 60
+        visible_dialog = mock.Mock()
+        visible_dialog.isVisible.return_value = True
+        aqt_mod.dialogs._dialogs = {"AddCards": (None, visible_dialog)}
+        with self._no_focus():
+            self.assertTrue(r.is_good_state())
+        aqt_mod.dialogs._dialogs = {}
+
     def test_focus_off_allows_focused(self):
         r = make_routine(config_extra={"avoid sync when main window focused": False})
         with mock.patch.object(SyncRoutine, "_main_window_has_focus", return_value=True):

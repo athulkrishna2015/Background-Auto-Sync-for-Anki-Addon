@@ -206,10 +206,11 @@ class SyncRoutine:
         reasons = []  # all the reasons why it can't sync now will be collected in this
         if self.sync_in_progress:
             reasons.append("Sync in progress")
-        # Avoid syncing while dialogs (browser, add-note, etc.) are open
+        # Avoid syncing while dialogs (browser, add-note, etc.) are open,
+        # unless the configured idle override grace has elapsed.
         if self.AVOID_INTERRUPTION_DIALOGS:
             blocking = [n for n in self._open_dialog_names() if n in self.AVOID_DIALOG_LIST]
-            if blocking:
+            if blocking and not self._idle_grace_elapsed(self._effective_override_ms(self.AVOID_DIALOGS_TIMEOUT)):
                 listed = ', '.join(sorted(blocking))
                 noun = "Window is open" if len(blocking) == 1 else "Windows are open"
                 reasons.append(f"{noun}: {listed}")

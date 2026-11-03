@@ -4,7 +4,7 @@ Automatically syncs your Anki collection in the background — without stealing 
 
 Install from [AnkiWeb](https://ankiweb.net/shared/info/226796325) or download the latest release below.
 
-**Latest release:** [Background Auto Sync v5.0.1](https://github.com/athulkrishna2015/Background-Auto-Sync-for-Anki-Addon/releases/tag/v5.0.1)
+**Latest release:** [Background Auto Sync v5.0.4](https://github.com/athulkrishna2015/Background-Auto-Sync-for-Anki-Addon/releases/tag/v5.0.4)
 
 This addon is a fork of [Auto-Sync-Anki-Addon by Robin-Haupt-1](https://github.com/Robin-Haupt-1/Auto-Sync-Anki-Addon).
 

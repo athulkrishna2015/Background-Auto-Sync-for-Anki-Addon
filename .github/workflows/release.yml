@@ -1,0 +1,134 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to rebuild/republish (e.g. v5.0.4). With dry_run, a branch is also accepted."
+        required: true
+      dry_run:
+        description: "Rehearse only: run tests and the build, skip the release + AnkiWeb uploads"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve and validate ref
+        id: ref
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_REF: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ref="${EVENT_TAG:-$INPUT_REF}"
+          if [ -z "$ref" ]; then
+            echo "::error::No ref given." >&2
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${ref}" >/dev/null 2>&1; then
+            is_tag=true
+          elif [ "$DRY_RUN" = "true" ] && gh api "repos/${GITHUB_REPOSITORY}/branches/${ref}" >/dev/null 2>&1; then
+            is_tag=false
+            echo "::notice::'$ref' is a branch, not a tag; dry run only."
+          else
+            echo "::error::'$ref' is neither a tag nor a branch." >&2
+            exit 1
+          fi
+          if [ "$is_tag" = "true" ] && ! gh release view "$ref" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ "$DRY_RUN" != "true" ]; then
+              echo "::error::No GitHub release found for '$ref'." >&2
+              exit 1
+            fi
+            echo "::warning::No GitHub release for '$ref'; dry run skips uploads."
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Derive version
+        id: version
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          elif [ "$DRY_RUN" = "true" ]; then
+            version=$(cat addon/VERSION)
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::'$TAG' is not a version tag." >&2
+            exit 1
+          fi
+        env:
+          TAG: ${{ steps.ref.outputs.ref }}
+          DRY_RUN: ${{ steps.ref.outputs.dry_run }}
+
+      - name: Run unit tests
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests
+
+      - name: Build .ankiaddon
+        id: build
+        run: |
+          set -euo pipefail
+          python make_ankiaddon.py "${{ steps.version.outputs.version }}"
+          file=$(ls Background_Auto_Sync_v*.ankiaddon)
+          echo "ankiaddon=$file" >> "$GITHUB_OUTPUT"
+          echo "Built $file"
+
+      - name: Check AnkiWeb description size
+        run: |
+          set -euo pipefail
+          size=$(wc -c < README.md)
+          echo "README.md: $size bytes (AnkiWeb limit 65535)"
+          if [ "$size" -gt 65535 ]; then
+            echo "::error::README.md is $size bytes." >&2
+            exit 1
+          fi
+
+      - name: Attach to GitHub release
+        if: steps.ref.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ref.outputs.ref }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Background Auto Sync ${{ steps.version.outputs.version }}" --generate-notes
+          fi
+          gh release upload "$TAG" "${{ steps.build.outputs.ankiaddon }}" --clobber
+
+      - name: Upload to AnkiWeb
+        if: steps.ref.outputs.dry_run != 'true'
+        uses: athulkrishna2015/ankiweb-api@v1
+        with:
+          username: ${{ secrets.ANKIWEB_USERNAME }}
+          password: ${{ secrets.ANKIWEB_PASSWORD }}
+          addon-id: 226796325
+          title: Background Auto Sync
+          tags: sync, auto-sync, background
+          support-page: https://github.com/athulkrishna2015/Auto-Sync-Anki-Addon
+          branches: 2.1.1-26.05+
+          description-file: README.md
+          addon-files: ${{ steps.build.outputs.ankiaddon }}

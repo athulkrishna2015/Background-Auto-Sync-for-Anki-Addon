@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [5.0.4] - 2026-11-03
+
+### Fixed
+- **Dialog blocking now honors the override grace period.** The "Avoid sync when dialogs are open" condition ignored the "Allow sync anyway after" / global override timeout, so an open dialog (e.g. the Card Browser) blocked sync indefinitely. It now yields after the effective idle grace period, consistent with the focus and review conditions and the documented behavior. ([#4](https://github.com/athulkrishna2015/Background-Auto-Sync-for-Anki-Addon/issues/4))
+
+### Changed
+- **Regression tests** added for dialog override (global grace lets a sync proceed while a dialog is open).
+
 ## [5.0.3] - 2026-09-25
 
 ### Fixed
