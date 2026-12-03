@@ -8,6 +8,7 @@ mock_aqt.install()
 
 from addon.config import AutoSyncConfigManager
 from addon.constants import (
+    LAST_SYNC_TIME_KEY,
     CONFIG_CONFLICT_RESOLUTION,
     CONFIG_DEFAULT_CONFIG,
     CONFLICT_PROMPT,
@@ -65,6 +66,24 @@ class ConfigSanitizeTest(unittest.TestCase):
         self.assertEqual(args[0], "auto_sync_config")
         self.assertIn(CONFIG_CONFLICT_RESOLUTION, args[1])
         self.assertEqual(args[1][CONFIG_CONFLICT_RESOLUTION], CONFIG_DEFAULT_CONFIG[CONFIG_CONFLICT_RESOLUTION])
+
+
+class LastSyncTimeTest(unittest.TestCase):
+    def test_missing_returns_none(self):
+        cfg = make_config()
+        cfg.col.get_config = mock.Mock(return_value=None)
+        self.assertIsNone(cfg.get_last_sync_time())
+
+    def test_reads_persisted_timestamp(self):
+        cfg = make_config()
+        cfg.col.get_config = mock.Mock(return_value=1700000000)
+        self.assertEqual(cfg.get_last_sync_time(), 1700000000)
+
+    def test_writes_timestamp(self):
+        cfg = make_config()
+        cfg.col.set_config = mock.Mock()
+        cfg.set_last_sync_time(1700000000)
+        cfg.col.set_config.assert_called_once_with(LAST_SYNC_TIME_KEY, 1700000000)
 
 
 if __name__ == "__main__":

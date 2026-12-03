@@ -1,6 +1,7 @@
 from aqt import mw
 from .constants import (
     AUTO_SYNC_CONFIG_NAME,
+    LAST_SYNC_TIME_KEY,
     CONFIG_AVOID_INTERRUPTION_DIALOGS,
     CONFIG_AVOID_DIALOG_LIST,
     CONFIG_AVOID_DIALOGS_TIMEOUT,
@@ -185,3 +186,18 @@ class AutoSyncConfigManager:
         updated_config[key] = val
         self.config = self._sanitize_config(updated_config)
         self._save()
+
+    def get_last_sync_time(self):
+        """Epoch seconds of the last successful sync, or None if never synced."""
+        try:
+            raw = self.col.get_config(LAST_SYNC_TIME_KEY, default=None)
+            return int(raw) if raw is not None else None
+        except (TypeError, ValueError, AttributeError):
+            return None
+
+    def set_last_sync_time(self, timestamp):
+        """Persist the time of the last successful sync."""
+        try:
+            self.col.set_config(LAST_SYNC_TIME_KEY, int(timestamp))
+        except (TypeError, ValueError, AttributeError):
+            pass

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [5.0.5] - 2026-12-03
+
+### Added
+- **Last synced time** shown on the Settings tab of the options dialog. The timestamp is persisted across restarts, updates after every successful sync (including manual syncs and sync-on-close), and refreshes live while the dialog is open.
+
 ## [5.0.4] - 2026-11-03
 
 ### Fixed

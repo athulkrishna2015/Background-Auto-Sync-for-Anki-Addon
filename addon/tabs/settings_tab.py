@@ -1,4 +1,6 @@
 """Settings tab for the Auto Sync options dialog."""
+import datetime
+
 from aqt.qt import (
     QCheckBox,
     QFormLayout,
@@ -65,10 +67,21 @@ def _add_section(layout, title, form):
     return group
 
 
+def _format_last_sync_time(timestamp):
+    if not timestamp:
+        return "Never"
+    return datetime.datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M:%S")
+
+
 def _build_sync_section(dialog):
     form = QFormLayout()
     form.setHorizontalSpacing(12)
     form.setVerticalSpacing(7)
+
+    last_sync_label = QLabel(_format_last_sync_time(dialog.config.get_last_sync_time()))
+    last_sync_label.setToolTip("Time of the last successful AnkiWeb sync (local time).")
+    form.addRow(QLabel("Last synced"), last_sync_label)
+    dialog.last_sync_label = last_sync_label
 
     dialog.sync_on_change_only_checkbox.setText("")
     change_only_tooltip = (

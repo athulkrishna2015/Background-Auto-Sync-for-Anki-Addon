@@ -414,11 +414,15 @@ class SyncRoutine:
     def sync_finished(self, *args):
         """When one sync cycle has finished, start the whole process over.
         Restore window state to prevent focus stealing (background syncs only)."""
+        # Persist the completion time before logging it so an open options
+        # dialog can refresh its "Last synced" label from the log update.
+        self.config.set_last_sync_time(time.time())
         self.log("Sync completed")
         self.sync_in_progress = False
         self.activity_since_sync = False
 
-        # Update change-detection mod timestamp
+        # Update change-detection mod timestamp and remember when the sync
+        # completed so the options UI can show it.
         try:
             self._last_synced_mod = mw.col.mod
         except Exception:
@@ -459,6 +463,7 @@ class SyncRoutine:
                     self._last_synced_mod = mw.col.mod
                 except Exception:
                     pass
+                self.config.set_last_sync_time(time.time())
                 self.log("Sync on close completed")
             else:
                 self.log("Sync on close skipped (full sync / conflict resolution needed)")

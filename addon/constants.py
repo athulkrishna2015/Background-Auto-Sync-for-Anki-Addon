@@ -3,6 +3,9 @@ from aqt.qt import QApplication, QIcon, QStyle
 # Config parameter keys and default values
 
 AUTO_SYNC_CONFIG_NAME = "auto_sync_config"
+# Stored separately from the settings dict so config migrations/sanitization
+# never strip or overwrite it.
+LAST_SYNC_TIME_KEY = "auto_sync_last_sync_time"
 ADDON_PACKAGE = __name__.split(".")[0]
 CONFIG_SYNC_TIMEOUT = "sync timeout"
 CONFIG_IDLE_SYNC_TIMEOUT = "idle sync timeout"

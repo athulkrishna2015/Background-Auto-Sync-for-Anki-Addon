@@ -32,6 +32,7 @@ from .constants import (
     get_auto_sync_icon,
 )
 from .tabs import settings_tab, logs_tab, support_tab
+from .tabs.settings_tab import _format_last_sync_time
 from .tabs.logs_tab import LogManager
 
 class AutoSyncOptionsDialog(QDialog):
@@ -215,6 +216,10 @@ class AutoSyncOptionsDialog(QDialog):
             self.log_output.setPlainText(self.log_manager.read())
             self.log_output.verticalScrollBar().setValue(
                 self.log_output.verticalScrollBar().maximum()
+            )
+        if getattr(self, "last_sync_label", None):
+            self.last_sync_label.setText(
+                _format_last_sync_time(self.config.get_last_sync_time())
             )
 
     def _refresh_avoid_dialog_sub_checkboxes(self):
