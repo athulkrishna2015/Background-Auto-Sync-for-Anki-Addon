@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [5.0.6] - 2026-12-15
+
+### Fixed
+- **Add-on fails to load on Anki 25.02.x (Python 3.9).** The `int | None` annotation in the options dialog was evaluated at import time, which raises `TypeError` on Python 3.9. Added `from __future__ import annotations` so annotations are deferred. ([#5](https://github.com/athulkrishna2015/Background-Auto-Sync-for-Anki-Addon/issues/5))
+
 ## [5.0.5] - 2026-12-03
 
 ### Added
